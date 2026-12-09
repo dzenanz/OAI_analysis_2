@@ -13,6 +13,7 @@ M:/OAI_projects/pilot/
   index.parquet         one row per case: status, the step that failed, a note, the review flags, ...
   needs_review.csv      the cases that need review, the worst first
   runs.jsonl            one line per `oai-analysis run`: when, the command, how many cases, the software versions
+  metadata/             the OAI's non-imaging data of the project's patients, written by `oai-analysis metadata`
   logs/
     2026-10-29T130729.log           everything, including what the stages print
     2026-10-29T130729.summary.txt   one plain-English line per finished case
@@ -33,6 +34,12 @@ M:/OAI_projects/pilot/
 - `needs_review.csv` is rewritten with it: the Needs Review cases, ordered by how far past its limit their worst
   flag is (`times_over_limit`; see [Sanity checks](#sanity-checks)), with that flag in `note` and all of them in
   `review`. Start a review at the top.
+- `metadata/` is written by `oai-analysis metadata PROJECT`: each table of the OAI's non-imaging data (demographics,
+  clinical questionnaires, X-ray and MRI readings such as KL grades, image metadata, ...) as `TABLE.csv`, with the
+  rows of the project's patients, and `columns.csv` with what each column means. It reads the tables as the NIMH
+  Data Archive distributes them (tab-separated `*.txt`), from `DATA_ROOT/OAINonImaging` or `--source DIR`. Join them
+  with `cases.csv` on `src_subject_id` = `patient_id`; `visit` is V00 for baseline, V01 for 12 months, ... V10 for
+  96 months, and `side` is 1 for the right knee, 2 for the left. For all OAI patients, the files take about 1 GB.
 
 ### A case's folder
 

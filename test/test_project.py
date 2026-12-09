@@ -560,3 +560,28 @@ def test_container_provenance(monkeypatch):
 def test_a_missing_input_is_not_hashed(tmp_path):
     with pytest.raises(FileNotFoundError):
         provenance.sha256_path(tmp_path / "missing")
+
+
+def test_metadata(project, tmp_path):
+    """The NDA tables, with the rows of the project's patients, as CSV."""
+    from oai_analysis import cli
+
+    source = tmp_path / "OAINonImaging"
+    source.mkdir()
+    (source / "enrollee01.txt").write_text(
+        '"src_subject_id"\t"visit"\t"gender"\n"Subject ID"\t"Visit name"\t"Sex"\n'
+        '"1"\t"V00"\t"F"\n"3"\t"V00"\t"M"\n"2"\t"V01"\t"M, or ""male"""\n', encoding="utf-8")
+    (source / "image03.txt").write_text(  # its description row leaves some columns out
+        '"src_subject_id"\t"image_file"\n"Subject ID"\n"2"\t"s3://a.tar.gz"\n', encoding="utf-8")
+    (source / "package_info.txt").write_text("Query Filter Information\n")
+    assert cli.main(["metadata", str(project.path), "--source", str(source)]) is None
+
+    folder = project.path / "metadata"
+    assert sorted(p.name for p in folder.iterdir()) == ["columns.csv", "enrollee01.csv", "image03.csv"]
+    with open(folder / "enrollee01.csv", newline="", encoding="utf-8") as f:
+        assert list(csv.reader(f)) == [["src_subject_id", "visit", "gender"], ["1", "V00", "F"],
+                                       ["2", "V01", 'M, or "male"']]
+    with open(folder / "columns.csv", newline="", encoding="utf-8") as f:
+        assert list(csv.reader(f))[1:] == [["enrollee01", "src_subject_id", "Subject ID"],
+                                           ["enrollee01", "visit", "Visit name"], ["enrollee01", "gender", "Sex"],
+                                           ["image03", "src_subject_id", ""], ["image03", "image_file", ""]]

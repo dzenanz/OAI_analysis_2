@@ -6,12 +6,13 @@ The `oai-analysis` command.
     oai-analysis init PROJECT --manifest CSV --data-root DIR   create a project (see project.py)
     oai-analysis run PROJECT                                   process the cases that are not up to date
     oai-analysis status PROJECT                                show where every case is
+    oai-analysis metadata PROJECT [--source DIR]               the OAI's non-imaging data as CSV (see metadata.py)
 """
 import argparse
 import csv
 import sys
 
-COMMANDS = ("config", "init", "run", "status")
+COMMANDS = ("config", "init", "run", "status", "metadata")
 STEP_COLUMNS = {"preprocess": "prep", "segment": "seg", "register": "reg", "mesh": "mesh", "thickness": "thick",
                 "atlas_map": "atlas", "biomarkers": "bio"}
 SYMBOLS = {"done": "✓", "review": "!", "failed": "✗", "outdated": "~", "missing": ""}
@@ -57,6 +58,10 @@ def main(argv=None):
                                  "(default: workers in project.yaml, auto: as many as the CPUs allow)")
     status_parser = commands.add_parser("status", parents=[selectors], help="Show the status of every case")
     status_parser.add_argument("--csv", help="Also write the table to this CSV file")
+    metadata_parser = commands.add_parser(
+        "metadata", help="Write the OAI's non-imaging data of the project's patients to PROJECT/metadata/*.csv")
+    metadata_parser.add_argument("project")
+    metadata_parser.add_argument("--source", help="Folder of the NDA tables (default: DATA_ROOT/OAINonImaging)")
     args = parser.parse_args(argv)
 
     if args.command == "config" and args.config_command == "dump":
@@ -70,6 +75,10 @@ def main(argv=None):
         return run(args)
     elif args.command == "status":
         return status(args)
+    elif args.command == "metadata":
+        from oai_analysis import metadata
+        from oai_analysis.project import Project
+        metadata.write(Project(args.project), args.source)
 
 
 def init(args):
